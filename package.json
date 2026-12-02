@@ -1,13 +1,17 @@
 {
-  "name": "pi-home",
+  "name": "pi-igor-3d",
   "private": true,
   "version": "0.1.0",
-  "description": "Домашний набор для pi на DeepSeek: поиск, разбор папок, память с синхронизацией через GitHub, защита от удаления",
+  "description": "Правки 3D-моделей, Pi и DeepSeek",
   "type": "module",
-  "keywords": ["pi-package"],
+  "keywords": [
+    "pi-package"
+  ],
   "pi": {
-    "extensions": ["./extensions"],
-    "skills": ["./skills"]
+    "extensions": [
+      "./extensions/model.ts",
+      "./extensions/web.ts"
+    ]
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",

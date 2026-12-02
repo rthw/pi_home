@@ -1,0 +1,42 @@
+$ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$root = Join-Path $env:USERPROFILE 'Igor3D'
+$kit = Join-Path $root 'agent-kit'
+function Find-Pi {
+    foreach ($name in @('pi.cmd','pi.exe')) {
+        $command = Get-Command $name -ErrorAction SilentlyContinue
+        if ($command) { return $command.Source }
+    }
+    $managed = Join-Path $env:USERPROFILE '.pi\agent\bin\pi.cmd'
+    if (Test-Path $managed) { return $managed }
+}
+$pi = Find-Pi
+if (-not $pi) {
+    $installer = Join-Path $env:TEMP ("pi-install-" + [guid]::NewGuid() + ".ps1")
+    Invoke-WebRequest -UseBasicParsing https://pi.dev/install.ps1 -OutFile $installer
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer
+    if ($LASTEXITCODE -ne 0) { throw 'Pi installation failed' }
+    $env:Path += ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';' + [Environment]::GetEnvironmentVariable('Path','Machine')
+    $pi = Find-Pi
+}
+if (-not $pi) { throw 'Pi launcher was not found' }
+foreach ($dir in @('extensions','tools3d')) {
+    New-Item -ItemType Directory -Force -Path (Join-Path $kit $dir) | Out-Null
+}
+foreach ($file in @('extensions/web.ts','extensions/model.ts','tools3d/inspect.mjs','package.json')) {
+    Copy-Item (Join-Path $PSScriptRoot $file) (Join-Path $kit $file) -Force
+}
+$work = Join-Path $root 'work'
+New-Item -ItemType Directory -Force -Path $work | Out-Null
+if (-not (Test-Path (Join-Path $work 'AGENTS.md'))) {
+    Copy-Item (Join-Path $PSScriptRoot 'tools3d/AGENTS.md') $work
+}
+$launch = Join-Path $root 'Igor3D.cmd'
+@'
+@echo off
+cd /d "%~dp0work"
+set "PI_CODING_AGENT_DIR=%~dp0profile"
+call "__PI__" --provider deepseek --model deepseek-flash -e "%~dp0agent-kit\extensions\web.ts" -e "%~dp0agent-kit\extensions\model.ts"
+'@.Replace('__PI__',$pi) | Set-Content -Encoding Default $launch
+Write-Host "Start: $launch"
+Write-Host 'On first start use /login and select DeepSeek, or set DEEPSEEK_API_KEY.'
