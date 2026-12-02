@@ -71,6 +71,24 @@ async function searchDuckDuckGo(query: string, limit: number, signal?: AbortSign
 	return hits;
 }
 
+async function searchBingFeed(query: string, limit: number, signal?: AbortSignal): Promise<Hit[]> {
+	const url = new URL("https://www.bing.com/search");
+	url.searchParams.set("format", "rss");
+	url.searchParams.set("q", query);
+	const response = await fetch(url, { signal });
+	if (!response.ok) throw new Error("Bing RSS: HTTP " + response.status);
+	const xml = await response.text();
+	const hits: Hit[] = [];
+	for (const match of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+		const field = (tag: string) => stripHtml(match[1].split("<" + tag + ">")[1]?.split("</" + tag + ">")[0] ?? "");
+		const link = field("link");
+		if (/^https?:\/\//i.test(link)) hits.push({ title: field("title"), url: link, text: field("description") });
+		if (hits.length >= limit) break;
+	}
+	if (!hits.length) throw new Error("Bing RSS: пустая выдача");
+	return hits;
+}
+
 function formatHits(hits: Hit[]): string {
 	return hits
 		.map((h, i) => `[${i + 1}] ${h.title}${h.date ? ` (${h.date})` : ""}\n${h.url}\n${h.text}`)
@@ -129,10 +147,19 @@ export default function web(pi: ExtensionAPI) {
 			} else {
 				notes.push("нет ключа DeepSeek");
 			}
-			const hits = await searchDuckDuckGo(params.query, limit, signal);
+			let hits: Hit[];
+			let source = "duckduckgo";
+			try {
+				hits = await searchDuckDuckGo(params.query, limit, signal);
+			} catch (error) {
+				signal?.throwIfAborted();
+				notes.push(error instanceof Error ? error.message : String(error));
+				source = "bing-rss";
+				hits = await searchBingFeed(params.query, limit, signal);
+			}
 			return {
-				content: [{ type: "text", text: `${formatHits(hits)}\n\n[через DuckDuckGo: ${notes.join("; ")}]` }],
-				details: { source: "duckduckgo", count: hits.length },
+				content: [{ type: "text", text: `${formatHits(hits)}\n\n[через ${source}: ${notes.join("; ")}]` }],
+				details: { source, count: hits.length },
 			};
 		},
 	});
