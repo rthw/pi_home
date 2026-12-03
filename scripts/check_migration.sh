@@ -39,16 +39,13 @@ cur="$(git -C "$T/app" describe --tags --exact-match HEAD)"
 git -C "$T/app" fetch -q --tags --force "$MENTOR"
 git -C "$T/app" -c advice.detachedHead=false checkout -q --force v0.1.6
 # новый update из v0.1.6: перепривязка origin и обновление до roman-vX.Y.Z
-res="$(MM_REPO="$T/pi_home.git" pwsh -NoProfile -Command '
-$ErrorActionPreference="Stop"; . (Join-Path $env:APP "lib/win/common.ps1")
-$r = Update-MentorApp -AppDir $env:APP; "{0}|{1}|{2}" -f $r.Changed,$r.From,$r.To' 2>&1 | tail -1)" 
 export APP="$T/app"
 res="$(MM_REPO="$T/pi_home.git" pwsh -NoProfile -Command '
 $ErrorActionPreference="Stop"; . (Join-Path $env:APP "lib/win/common.ps1")
 $r = Update-MentorApp -AppDir $env:APP; "{0}|{1}|{2}" -f $r.Changed,$r.From,$r.To' 2>&1 | tail -1)"
 origin="$(git -C "$T/app" remote get-url origin)"
 if [ "$cur" = v0.1.5 ] && [ "$res" = "True|v0.1.6|roman-v0.2.0" ] && [ "$origin" = "$T/pi_home.git" ] && [ -f "$T/app/profiles/roman/package.json" ]; then ok "roman: v0.1.5 → v0.1.6 → roman-v0.2.0, origin перепривязан, profiles/roman на месте"; else bad "roman: from=$cur res=$res origin=$origin"; fi
-res="$(MM_REPO="$T/pi_home.git" pwsh -NoProfile -Command '. (Join-Path $env:APP "lib/win/common.ps1"); $p = Get-MmPaths; $r = Update-MentorApp -AppDir $env:APP; "{0}|{1}" -f $r.Changed,$r.Note' 2>&1 | tail -1)"
+res="$(MM_REPO="$T/pi_home.git" pwsh -NoProfile -Command '. (Join-Path $env:APP "profiles/roman/lib/win/common.ps1"); $r = Update-MentorApp -AppDir $env:APP; "{0}|{1}" -f $r.Changed,$r.Note' 2>&1 | tail -1)"
 [ "$res" = "False|уже последняя версия" ] && ok "roman: повторное обновление — «уже последняя версия»" || bad "roman: повтор: $res"
 H2="$T/roman_home"; mkdir -p "$H2"
 out="$(cd "$H2" && HOME="$H2" PI_SKIP_VERSION_CHECK=1 pi install "$T/app/profiles/roman" 2>&1 | tail -1)"; echo "$out" | grep -q Installed && ok "roman: pi ставит profiles/roman из обновлённого app" || bad "roman: pi install: $out"
