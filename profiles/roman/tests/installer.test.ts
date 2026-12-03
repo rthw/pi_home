@@ -45,7 +45,7 @@ test("PowerShell-файлы: нет голого exit и Stop-Process", () => {
 test("install.ps1: каждый шаг идёт через Invoke-Step, тег и ключ не зашиты", () => {
 	const s = readFileSync(path.join(ROOT, "install.ps1"), "utf8");
 	for (let n = 1; n <= 10; n++) assert.match(s, new RegExp(`Invoke-Step ${n} `), `нет шага ${n}`);
-	assert.match(s, /\$MmTag = if \(\$env:MM_TAG\) \{ \$env:MM_TAG \} else \{ 'v\d+\.\d+\.\d+[^']*' \}/);
+	assert.match(s, /\$MmTag = if \(\$env:MM_TAG\) \{ \$env:MM_TAG \} else \{ '(?:roman-)?v\d+\.\d+\.\d+[^']*' \}/);
 	assert.ok(!/sk-[A-Za-z0-9]{16,}/.test(s));
 });
 
@@ -164,21 +164,22 @@ test("tools/invite.sh: без секрета — подсказка, со зна
 	assert.equal(ok.status, 0, ok.stderr);
 	assert.ok(!ok.stdout.includes(val) && !ok.stderr.includes(val), "ключ попал в терминал");
 	const line = readFileSync(clip, "utf8");
-	assert.match(line, /^\$env:MM_KEY='fakeval-9876543210'; irm https:\/\/raw\.githubusercontent\.com\/rthw\/music_mentor\/v\d+\.\d+\.\d+[^/]*\/install\.ps1 \| iex$/);
+	assert.match(line, /^\$env:MM_KEY='fakeval-9876543210'; irm https:\/\/raw\.githubusercontent\.com\/rthw\/pi_home\/(?:roman-)?v\d+\.\d+\.\d+[^/]*\/profiles\/roman\/install\.ps1 \| iex$/);
 	assert.match(ok.stdout, /скопирована в буфер/);
 	// Тег берётся из одного источника версии — lib/win/versions.json, а не из install.ps1.
 	const fileTag = JSON.parse(readFileSync(path.join(ROOT, "lib/win/versions.json"), "utf8")).tag;
-	assert.ok(line.includes(`music_mentor/${fileTag}/install.ps1`), `тег не из versions.json: ${line}`);
+	assert.ok(line.includes(`pi_home/${fileTag}/profiles/roman/install.ps1`), `тег не из versions.json: ${line}`);
 	// Явный тег важнее файла.
 	const explicit = spawnSync("bash", ["tools/invite.sh", "v7.7.7"], { cwd: ROOT, env: { ...env, FAKE_HAS: "1", FAKE_VAL: val }, encoding: "utf8" });
 	assert.equal(explicit.status, 0, explicit.stderr);
-	assert.ok(readFileSync(clip, "utf8").includes("music_mentor/v7.7.7/install.ps1"));
+	assert.ok(readFileSync(clip, "utf8").includes("pi_home/v7.7.7/profiles/roman/install.ps1"));
 });
 
 const upd = await import("../extensions/update.ts");
 
 test("mentor_update: последний стабильный тег (числовое сравнение, rc игнорируются)", () => {
 	assert.equal(upd.latestStableTag(["v0.2.0", "v0.10.0", "v0.9.9", "v1.0.0-rc.1", "junk"]), "v0.10.0");
+	assert.equal(upd.latestStableTag(["v0.1.5", "roman-v0.2.0", "roman-v0.1.9", "roman-v0.3.0-rc.1"]), "roman-v0.2.0", "теги профиля roman в pi_home");
 	assert.equal(upd.latestStableTag(["v0.1.0-rc.1"]), undefined);
 	assert.equal(upd.latestStableTag([]), undefined);
 });
@@ -224,13 +225,13 @@ test("tools/release.sh: без --yes печатает план и ничего �
 	const r = spawnSync("bash", ["tools/release.sh", "9.9.9"], { cwd: dir, encoding: "utf8", timeout: 60_000 });
 	assert.equal(r.status, 0, r.stderr);
 	assert.match(r.stdout, /План выпуска/);
-	assert.match(r.stdout, /v9\.9\.9/);
+	assert.match(r.stdout, /roman-v9\.9\.9/);
 	assert.match(r.stdout, /npm test/);
 	assert.match(r.stdout, /--yes/);
-	assert.match(r.stdout, /tools\/invite\.sh v9\.9\.9/, "план без команды для друга");
+	assert.match(r.stdout, /tools\/invite\.sh roman-v9\.9\.9/, "план без команды для друга");
 	assert.match(r.stdout, /чистой Windows/);
 	files.forEach((f, i) => assert.equal(readFileSync(path.join(dir, f), "utf8"), before[i], `dry-run изменил ${f}`));
-	assert.equal(readFileSync(path.join(dir, "install.ps1"), "utf8").match(/v\d+\.\d+\.\d+/)?.[0], JSON.parse(before[0]).tag, "bootstrap-тег и versions.json разошлись");
+	assert.equal(readFileSync(path.join(dir, "install.ps1"), "utf8").match(/(?:roman-)?v\d+\.\d+\.\d+/)?.[0], JSON.parse(before[0]).tag, "bootstrap-тег и versions.json разошлись");
 	assert.equal(git(dir, ["tag", "--list"]).trim(), "", "dry-run поставил тег");
 });
 
@@ -242,14 +243,14 @@ test("tools/release.sh: --yes правит версии в трёх местах
 	git(dir, ["push", "-q", "origin", "main"]);
 	const r = spawnSync("bash", ["tools/release.sh", "0.2.0", "--yes"], { cwd: dir, encoding: "utf8", timeout: 120_000, env: { ...process.env, MM_RELEASE_TEST_CMD: "true" } });
 	assert.equal(r.status, 0, r.stderr + r.stdout);
-	assert.equal(JSON.parse(readFileSync(path.join(dir, "lib/win/versions.json"), "utf8")).tag, "v0.2.0");
+	assert.equal(JSON.parse(readFileSync(path.join(dir, "lib/win/versions.json"), "utf8")).tag, "roman-v0.2.0");
 	assert.equal(JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8")).version, "0.2.0");
-	assert.match(readFileSync(path.join(dir, "install.ps1"), "utf8").split("\n")[5], /else \{ 'v0\.2\.0' \}/, "bootstrap-тег в install.ps1");
-	assert.equal(git(dir, ["log", "-1", "--format=%s"]).trim(), "release v0.2.0");
-	assert.ok(git(dir, ["tag", "--list"]).includes("v0.2.0"));
-	assert.ok(git(origin, ["tag", "--list"]).includes("v0.2.0"), "тег не ушёл на сервер");
-	assert.match(r.stdout, /Выпустил v0\.2\.0/);
-	assert.match(r.stdout, /tools\/invite\.sh v0\.2\.0/);
+	assert.match(readFileSync(path.join(dir, "install.ps1"), "utf8").match(/^\$MmTag = .*$/m)?.[0], /else \{ 'roman-v0\.2\.0' \}/, "bootstrap-тег в install.ps1");
+	assert.equal(git(dir, ["log", "-1", "--format=%s"]).trim(), "release roman-v0.2.0");
+	assert.ok(git(dir, ["tag", "--list"]).includes("roman-v0.2.0"));
+	assert.ok(git(origin, ["tag", "--list"]).includes("roman-v0.2.0"), "тег не ушёл на сервер");
+	assert.match(r.stdout, /Выпустил roman-v0\.2\.0/);
+	assert.match(r.stdout, /tools\/invite\.sh roman-v0\.2\.0/);
 	// install.ps1 по-прежнему без BOM (его читает irm | iex)
 	assert.notEqual(readFileSync(path.join(dir, "install.ps1"))[0], 0xef);
 });

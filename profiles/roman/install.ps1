@@ -1,10 +1,11 @@
 # music_mentor: установщик для Windows. Запуск — одна строка в PowerShell (её присылает автор):
-#   $env:MM_KEY='<ключ>'; irm https://raw.githubusercontent.com/rthw/music_mentor/<тег>/install.ps1 | iex
+#   $env:MM_KEY='<ключ>'; irm https://raw.githubusercontent.com/rthw/pi_home/<тег>/profiles/roman/install.ps1 | iex
+# (тег вида roman-vX.Y.Z; до переезда в pi_home, T2008, адрес был rthw/music_mentor/<vX.Y.Z>/install.ps1 — он работает по-прежнему)
 # Файл в UTF-8 БЕЗ BOM (BOM ломает `irm | iex`), PowerShell 5.1+. Каждый шаг идемпотентен и обёрнут в try/catch;
 # ни одного молчаливого выхода и ни одного `exit` (под `irm | iex` он закрыл бы окно PowerShell).
 
-$MmTag = if ($env:MM_TAG) { $env:MM_TAG } else { 'v0.1.5' }
-$MmRepo = if ($env:MM_REPO) { $env:MM_REPO } else { 'https://github.com/rthw/music_mentor.git' }
+$MmTag = if ($env:MM_TAG) { $env:MM_TAG } else { 'roman-v0.2.0' }
+$MmRepo = if ($env:MM_REPO) { $env:MM_REPO } else { 'https://github.com/rthw/pi_home.git' }
 # Версии pi и Node — не здесь, а в lib/win/versions.json (один источник для установки, обновления
 # и выпуска). Тег в строке выше — только bootstrap: он равен tag из versions.json, это проверяет npm test.
 
@@ -91,7 +92,7 @@ function Import-BootCommon {
 	# Общие функции (журнал, версии, Node/pi) нужны до первого шага и до клонирования кода,
 	# поэтому common.ps1 качается с того же тега, что и install.ps1. После шага 4 берётся с диска.
 	if ($env:MM_COMMON_FILE) { Import-MmText ([IO.File]::ReadAllText($env:MM_COMMON_FILE)); return }
-	$url = if ($env:MM_COMMON_URL) { $env:MM_COMMON_URL } else { 'https://raw.githubusercontent.com/rthw/music_mentor/{0}/lib/win/common.ps1' -f $MmTag }
+	$url = if ($env:MM_COMMON_URL) { $env:MM_COMMON_URL } else { 'https://raw.githubusercontent.com/rthw/pi_home/{0}/profiles/roman/lib/win/common.ps1' -f $MmTag }
 	Import-MmText (Get-BootWeb $url)
 }
 
@@ -103,7 +104,7 @@ function Get-BootVersions {
 	} elseif ($env:MM_VERSIONS_URL) {
 		Get-BootWeb $env:MM_VERSIONS_URL
 	} else {
-		Get-BootWeb ('https://raw.githubusercontent.com/rthw/music_mentor/{0}/lib/win/versions.json' -f $MmTag)
+		Get-BootWeb ('https://raw.githubusercontent.com/rthw/pi_home/{0}/profiles/roman/lib/win/versions.json' -f $MmTag)
 	}
 	$script:MmVersions = ConvertFrom-MmVersions $json
 	return $script:MmVersions
@@ -213,7 +214,7 @@ function Import-MmCommon {
 	# Подгрузить lib\win\common.ps1 из скачанного кода в глобальную область. После checkout обновления
 	# это единственная версия общей библиотеки — в ней журнал, версии, шаблон и мост.
 	param([string]$AppDir)
-	$file = Join-Path $AppDir 'lib\win\common.ps1'
+	$file = Join-Path (Join-Path (Join-Path $AppDir 'profiles') 'roman') 'lib\win\common.ps1'
 	if (-not (Test-Path -LiteralPath $file)) { throw "нет файла $file" }
 	Import-MmText ([IO.File]::ReadAllText($file))
 }
@@ -224,6 +225,11 @@ function Step-App {
 	$app = Join-Path $root 'app'
 	if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'git не найден (шаг 2)' }
 	if (Test-Path -LiteralPath (Join-Path $app '.git')) {
+		# Установка со старого music_mentor: origin перепривязываем на pi_home до fetch (T2008).
+		try {
+			$o = (& git -C $app remote get-url origin 2>$null | Select-Object -First 1)
+			if ($o -and $o -match 'rthw/music_mentor(\.git)?/?$') { Invoke-BootGit @('-C', $app, 'remote', 'set-url', 'origin', $MmRepo) }
+		} catch { }
 		$cur = $null
 		try { $cur = (& git -C $app describe --tags --exact-match HEAD 2>$null | Select-Object -First 1) } catch { }
 		if ($cur -eq $MmTag) {
@@ -243,7 +249,7 @@ function Step-App {
 	$piCmd = Join-Path (Join-Path $root 'npm') 'pi.cmd'
 	Write-Say '  pi install'
 	$old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-	try { $piOut = & $piCmd install $app 2>&1 } finally { $ErrorActionPreference = $old }
+	try { $piOut = & $piCmd install (Join-Path (Join-Path $app 'profiles') 'roman') 2>&1 } finally { $ErrorActionPreference = $old }
 	foreach ($l in @($piOut)) { Write-MmHost "  $l" }
 	if ($LASTEXITCODE -ne 0) { throw "pi install закончился кодом $LASTEXITCODE" }
 }
@@ -317,13 +323,13 @@ function Step-Workspace {
 	# Файлы агента (AGENTS.md, будущие скиллы) — перезаписываются, файлы ученика — только
 	# досоздаются: правило в Get-MmLearnerDirs (lib\win\common.ps1).
 	$p = Get-MmPaths
-	$r = Copy-WorkspaceTemplate -Template (Join-Path $p.App 'template') -Workspace $p.Workspace
+	$r = Copy-WorkspaceTemplate -Template (Join-Path $p.Pkg 'template') -Workspace $p.Workspace
 	Write-Say ("  " + (Format-WorkspaceTemplateResult -Result $r -Workspace $p.Workspace))
 }
 
 function Step-Bridge {
 	$p = Get-MmPaths
-	$lines = Install-Bridge -BridgeSource (Join-Path $p.App 'bridge\MentorBridge') -ProgramData $env:ProgramData -AppData $env:APPDATA -Documents $p.Documents
+	$lines = Install-Bridge -BridgeSource (Join-Path $p.Pkg 'bridge\MentorBridge') -ProgramData $env:ProgramData -AppData $env:APPDATA -Documents $p.Documents
 	foreach ($l in $lines) { Write-Say "  $l" }
 }
 
@@ -349,7 +355,7 @@ function Step-SelfCheck {
 		if (-not $r.Ok) { $bad += 'ключ DeepSeek' }
 	} catch { $bad += "ключ DeepSeek ($($_.Exception.Message))" }
 	try {
-		$sc = Join-Path $p.App 'tools\selfcheck.ts'
+		$sc = Join-Path $p.Pkg 'tools\selfcheck.ts'
 		$out = (& node $sc 2>&1 | Out-String).Trim()
 		if ($LASTEXITCODE -ne 0 -or -not $out) { throw $out }
 		Write-Say "  project_summary на встроенном проекте: ок"

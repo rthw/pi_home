@@ -6,7 +6,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 const ROOT = path.join(import.meta.dirname, "..");
@@ -28,7 +28,9 @@ const skillDirs = readdirSync(path.join(ROOT, "skills")).filter((name) => statSy
 
 test("package.json объявляет скиллы пакета, и они на месте", () => {
 	assert.deepEqual(pkg.pi?.skills, ["./skills"]);
-	assert.deepEqual(pkg.pi?.extensions, ["./extensions"]);
+	// Свои расширения профиля + общие из core (web, ask, guard): одна копия на всех людей (T2008).
+	assert.deepEqual(pkg.pi?.extensions, ["./extensions", "../../core/extensions/web.ts", "../../core/extensions/ask.ts", "../../core/extensions/guard.ts"]);
+	for (const e of pkg.pi.extensions) assert.ok(existsSync(path.join(ROOT, e)), `нет ${e}`);
 	assert.ok(skillDirs.includes("mentor"), "нет каталога skills/mentor");
 });
 

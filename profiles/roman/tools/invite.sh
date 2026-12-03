@@ -12,7 +12,7 @@ if [ "${1:-}" = "--inner" ]; then
 	tag="$2"
 	key="${!SECRET_NAME:-}"
 	[ -n "$key" ] || { echo "invite: ключ пуст" >&2; exit 1; }
-	printf "\$env:MM_KEY='%s'; irm https://raw.githubusercontent.com/rthw/music_mentor/%s/install.ps1 | iex" "$key" "$tag" | wl-copy
+	printf "\$env:MM_KEY='%s'; irm https://raw.githubusercontent.com/rthw/pi_home/%s/profiles/roman/install.ps1 | iex" "$key" "$tag" | wl-copy
 	echo "Строка установки (тег $tag) скопирована в буфер обмена. Отправь её другу и удали сообщение."
 	exit 0
 fi
@@ -20,7 +20,7 @@ fi
 tag="${1:-}"
 if [ -z "$tag" ]; then
 	# Один источник версии на репо: lib/win/versions.json (его же пишет tools/release.sh).
-	tag="$(grep -oE '"tag"[[:space:]]*:[[:space:]]*"v[0-9]+\.[0-9]+\.[0-9]+"' "$ROOT/lib/win/versions.json" | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+	tag="$(grep -oE '"tag"[[:space:]]*:[[:space:]]*"(roman-)?v[0-9]+\.[0-9]+\.[0-9]+"' "$ROOT/lib/win/versions.json" | grep -oE '(roman-)?v[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
 fi
 [ -n "$tag" ] || { echo "invite: не нашёл tag в lib/win/versions.json" >&2; exit 1; }
 command -v wl-copy >/dev/null || { echo "invite: нужен wl-copy" >&2; exit 1; }

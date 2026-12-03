@@ -265,7 +265,7 @@ Check 'журнал: ротация — не больше 10 файлов' ($lef
 
 # --- версии из одного файла -------------------------------------------------------------------------------------------
 $manifest = Read-MmVersions $repo
-Check 'versions.json: читается с диска' ($manifest.Tag -match '^v\d+\.\d+\.\d+$' -and $manifest.Pi -match '^\d+\.\d+\.\d+$' -and $manifest.Node -match '^\d+\.\d+\.\d+$') ($manifest | Out-String)
+Check 'versions.json: читается с диска' ($manifest.Tag -match '^(roman-)?v\d+\.\d+\.\d+$' -and $manifest.Pi -match '^\d+\.\d+\.\d+$' -and $manifest.Node -match '^\d+\.\d+\.\d+$') ($manifest | Out-String)
 Check 'versions.json: тег совпадает с bootstrap-тегом install.ps1' ($manifest.Tag -eq $MmTag) ("$($manifest.Tag) vs $MmTag")
 Check 'pi: версия совпала — «уже»' ((Get-MmPiPlan -Have $manifest.Pi -Want $manifest.Pi) -eq 'уже')
 Check 'pi: версия отличается — «ставить»' ((Get-MmPiPlan -Have '1.4.9' -Want $manifest.Pi) -eq 'ставить')

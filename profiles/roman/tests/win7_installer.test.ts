@@ -222,7 +222,7 @@ test("new_learner.sh + контейнер: zip с нужным составом,
 const PING_JS = `
 const fs = require('fs');
 process.env.MM_LIVE_PORT = fs.readFileSync(process.env.HOME + '/.mm_bridge_port', 'utf8').trim();
-import('/opt/music_mentor_pkg/lib/mm/bridge.ts').then(async (m) => {
+import('/opt/music_mentor_pkg/profiles/roman/lib/mm/bridge.ts').then(async (m) => {
   try { console.log(JSON.stringify(await m.sendLine({ cmd: 'ping' }))); } catch (e) { console.log(e instanceof m.BridgeClosed ? 'closed' : 'error ' + e.message); }
 });
 `;

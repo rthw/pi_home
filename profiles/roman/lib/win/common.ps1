@@ -862,6 +862,9 @@ function Write-MmShortcuts {
 	# Возвращает строки для окна.
 	param($Paths, [string]$WtPath)
 	$lines = @()
+	# Переезд music_mentor -> pi_home (T2008): update.ps1 версии v0.1.5 после checkout вызывает именно эту функцию
+	# из новой common.ps1 — перепривязываем origin здесь, чтобы уже следующая проверка версий шла в pi_home.
+	try { if (Set-MmOrigin $Paths.App) { $lines += 'обновления теперь приходят из pi_home (профиль roman)' } } catch { Write-MmLog "перепривязка origin: $($_.Exception.Message)" }
 	Write-Launcher $Paths.Launcher
 	New-Item -ItemType Directory -Path $Paths.Desktop -Force | Out-Null
 	foreach ($n in (Remove-LegacyShortcuts -Desktop $Paths.Desktop)) { $lines += "убрал старый ярлык: $n" }

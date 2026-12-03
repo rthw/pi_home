@@ -25,7 +25,7 @@ version="${1:-}"
 [ -n "$version" ] || die "нужна версия: tools/release.sh 0.1.1 [--yes]"
 version="${version#v}"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "версия должна быть X.Y.Z (получено '$version')"
-tag="v$version"
+tag="roman-v$version"  # теги профиля в pi_home: roman-vX.Y.Z (T2008)
 yes=0
 for arg in "${@:2}"; do
 	case "$arg" in
@@ -43,7 +43,7 @@ case " $BRANCHES " in
 	*" $branch "*) ;;
 	*) die "выпускать можно только с ветки: $BRANCHES (сейчас '$branch')" ;;
 esac
-dirty="$(git -C "$ROOT" status --porcelain)"
+dirty="$(git -C "$ROOT" status --porcelain -- .)"
 [ -z "$dirty" ] || { echo "$dirty" >&2; die "дерево не чистое — сначала закоммить или убери правки"; }
 
 cur_tag="$(python3 - "$VERSIONS" <<'PY'

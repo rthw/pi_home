@@ -18,7 +18,8 @@ CONTAINER="${MM_CONTAINER:-mm_vps}"
 PUBLIC_URL="${MM_PUBLIC_URL:-https://present.whimsical.work/mentor}"
 BUNDLES="${MM_BUNDLES_DIR:-$HOME/.cache/music_mentor/bundles}"
 ASSETS="${MM_WIN7_ASSETS:-$HOME/.cache/music_mentor/win7_assets}"
-PKG_DIR=/opt/music_mentor_pkg
+PKG_DIR=/opt/music_mentor_pkg          # в контейнере лежит весь pi_home (T2008): профиль ссылается на ../../core
+PKG_PROFILE="$PKG_DIR/profiles/roman"
 FIRST_PORT=9901
 
 die() { echo "new_learner: $*" >&2; exit 1; }
@@ -67,12 +68,12 @@ fi
 PUBLIC_URL="${PUBLIC_URL%/}"
 
 # --- пакет music_mentor в контейнере (общий, читается всеми) ---------------------------------------------
-src="${MM_PKG_SRC:-$ROOT}"
+src="${MM_PKG_SRC:-$(cd "$ROOT/../.." && pwd)}"   # корень pi_home, не только профиль
 tmp_pkg="$(mktemp -d)"
 trap 'rm -rf "$tmp_pkg"' EXIT
 if git -C "$src" rev-parse --git-dir >/dev/null 2>&1; then
 	# tracked + новые неигнорируемые файлы рабочей копии: тестируем то, что сейчас в репо, а не только HEAD
-	(cd "$src" && git ls-files -co --exclude-standard -z | grep -zv '^docs/visual/' | tar --null -T - -cf -) | tar -C "$tmp_pkg" -xf -
+	(cd "$src" && git ls-files -co --exclude-standard -z | grep -zv '^profiles/roman/docs/visual/' | tar --null -T - -cf -) | tar -C "$tmp_pkg" -xf -
 else
 	cp -r "$src/." "$tmp_pkg/"
 fi
@@ -96,7 +97,7 @@ if [ -z "$bport" ]; then
 	while printf '%s\n' "$used" | grep -qx "$bport"; do bport=$((bport + 1)); done
 fi
 
-docker exec -i -u "$name" -e HOME="$home" "$CONTAINER" sh -s "$home" "$bport" "$PKG_DIR" <<'EOS'
+docker exec -i -u "$name" -e HOME="$home" "$CONTAINER" sh -s "$home" "$bport" "$PKG_PROFILE" <<'EOS'
 set -e
 home="$1"; bport="$2"; pkg="$3"
 echo "$bport" > "$home/.mm_bridge_port"
