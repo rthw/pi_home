@@ -1,0 +1,13 @@
+{
+  "name": "pi-home-oleg",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Профиль oleg: домашний помощник (Mac) — поиск, разбор папок, память с автосинком, защита от удаления, навык elektro",
+  "type": "module",
+  "keywords": ["pi-package"],
+  "pi": {
+    "extensions": ["../../core/extensions"],
+    "skills": ["../../core/skills", "./skills"]
+  },
+  "peerDependencies": { "@earendil-works/pi-coding-agent": "*", "@earendil-works/pi-tui": "*", "typebox": "*" }
+}

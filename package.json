@@ -1,17 +1,13 @@
 {
-  "name": "pi-igor-3d",
+  "name": "pi-home",
   "private": true,
-  "version": "0.1.0",
-  "description": "Правки 3D-моделей, Pi и DeepSeek",
+  "version": "0.2.0",
+  "description": "pi_home: общее ядро (core/) и профили людей (profiles/). Корневой пакет — профиль oleg: так старая установка `pi install git:github.com/rthw/pi_home` продолжает работать",
   "type": "module",
-  "keywords": [
-    "pi-package"
-  ],
+  "keywords": ["pi-package"],
   "pi": {
-    "extensions": [
-      "./extensions/model.ts",
-      "./extensions/web.ts"
-    ]
+    "extensions": ["./core/extensions"],
+    "skills": ["./core/skills", "./profiles/oleg/skills"]
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
