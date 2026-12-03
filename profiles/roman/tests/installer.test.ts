@@ -241,16 +241,16 @@ test("tools/release.sh: --yes правит версии в трёх местах
 	const dir = copyRepo();
 	git(dir, ["remote", "add", "origin", origin]);
 	git(dir, ["push", "-q", "origin", "main"]);
-	const r = spawnSync("bash", ["tools/release.sh", "0.2.0", "--yes"], { cwd: dir, encoding: "utf8", timeout: 120_000, env: { ...process.env, MM_RELEASE_TEST_CMD: "true" } });
+	const r = spawnSync("bash", ["tools/release.sh", "0.9.0", "--yes"], { cwd: dir, encoding: "utf8", timeout: 120_000, env: { ...process.env, MM_RELEASE_TEST_CMD: "true" } });
 	assert.equal(r.status, 0, r.stderr + r.stdout);
-	assert.equal(JSON.parse(readFileSync(path.join(dir, "lib/win/versions.json"), "utf8")).tag, "roman-v0.2.0");
-	assert.equal(JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8")).version, "0.2.0");
-	assert.match(readFileSync(path.join(dir, "install.ps1"), "utf8").match(/^\$MmTag = .*$/m)?.[0], /else \{ 'roman-v0\.2\.0' \}/, "bootstrap-тег в install.ps1");
-	assert.equal(git(dir, ["log", "-1", "--format=%s"]).trim(), "release roman-v0.2.0");
-	assert.ok(git(dir, ["tag", "--list"]).includes("roman-v0.2.0"));
-	assert.ok(git(origin, ["tag", "--list"]).includes("roman-v0.2.0"), "тег не ушёл на сервер");
-	assert.match(r.stdout, /Выпустил roman-v0\.2\.0/);
-	assert.match(r.stdout, /tools\/invite\.sh roman-v0\.2\.0/);
+	assert.equal(JSON.parse(readFileSync(path.join(dir, "lib/win/versions.json"), "utf8")).tag, "roman-v0.9.0");
+	assert.equal(JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8")).version, "0.9.0");
+	assert.match(readFileSync(path.join(dir, "install.ps1"), "utf8").match(/^\$MmTag = .*$/m)?.[0], /else \{ 'roman-v0\.9\.0' \}/, "bootstrap-тег в install.ps1");
+	assert.equal(git(dir, ["log", "-1", "--format=%s"]).trim(), "release roman-v0.9.0");
+	assert.ok(git(dir, ["tag", "--list"]).includes("roman-v0.9.0"));
+	assert.ok(git(origin, ["tag", "--list"]).includes("roman-v0.9.0"), "тег не ушёл на сервер");
+	assert.match(r.stdout, /Выпустил roman-v0\.9\.0/);
+	assert.match(r.stdout, /tools\/invite\.sh roman-v0\.9\.0/);
 	// install.ps1 по-прежнему без BOM (его читает irm | iex)
 	assert.notEqual(readFileSync(path.join(dir, "install.ps1"))[0], 0xef);
 });
