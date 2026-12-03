@@ -23,13 +23,19 @@ if (-not $pi) { throw 'Pi launcher was not found' }
 foreach ($dir in @('extensions','tools3d')) {
     New-Item -ItemType Directory -Force -Path (Join-Path $kit $dir) | Out-Null
 }
-foreach ($file in @('extensions/web.ts','extensions/model.ts','tools3d/inspect.mjs','package.json')) {
+# Раскладка pi_home (T2008): web.ts лежит в core/extensions репозитория, а в zip (scripts/build_igor_zip.sh) — рядом, в extensions/.
+$core = Join-Path $PSScriptRoot '..\..\core\extensions\web.ts'
+$web = if (Test-Path -LiteralPath $core) { $core } else { Join-Path $PSScriptRoot 'extensions/web.ts' }
+Copy-Item $web (Join-Path $kit 'extensions/web.ts') -Force
+foreach ($file in @('extensions/model.ts','tools3d/inspect.mjs','package.json')) {
     Copy-Item (Join-Path $PSScriptRoot $file) (Join-Path $kit $file) -Force
 }
 $work = Join-Path $root 'work'
 New-Item -ItemType Directory -Force -Path $work | Out-Null
 if (-not (Test-Path (Join-Path $work 'AGENTS.md'))) {
-    Copy-Item (Join-Path $PSScriptRoot 'tools3d/AGENTS.md') $work
+    $agents = Join-Path $PSScriptRoot 'tools3d/AGENTS.md'
+    if (-not (Test-Path -LiteralPath $agents)) { $agents = Join-Path $PSScriptRoot 'template/AGENTS.md' }
+    Copy-Item $agents (Join-Path $work 'AGENTS.md')
 }
 $launch = Join-Path $root 'Igor3D.cmd'
 @'
