@@ -49,7 +49,7 @@ install.sh      установка на Mac: bash install.sh [oleg|dima]
 
 ## Теги
 
-`roman-vX.Y.Z` — версии профиля roman (старые `v0.1.x` music_mentor продублированы как `roman-v0.1.x`).
+`roman-vX.Y.Z` — версии профиля roman; первая — `roman-v0.2.0`. Старые `v0.1.x` остались только в music_mentor (в pi_home не переносились: раскладка другая, `update` понимает оба вида).
 Остальные профили живут на `main` без тегов.
 
 ## Старые репозитории
