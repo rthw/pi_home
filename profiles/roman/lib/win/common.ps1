@@ -973,7 +973,7 @@ function Update-MentorApp {
 	$null = Invoke-Git $AppDir @('fetch', '--tags', '--force', 'origin')
 	$latest = Get-LatestStableTag $AppDir
 	if (-not $latest) { return @{ Changed = $false; From = $from; To = $from; Note = 'на сервере нет стабильных версий' } }
-	if (($from -replace '^roman-', '') -eq ($latest -replace '^roman-', '')) { return @{ Changed = $false; From = $from; To = $latest; Note = 'уже последняя версия' } }
+	if ($from -eq $latest) { return @{ Changed = $false; From = $from; To = $latest; Note = 'уже последняя версия' } }
 	$null = Invoke-Git $AppDir @('-c', 'advice.detachedHead=false', 'checkout', '--force', $latest)
 	return @{ Changed = $true; From = $from; To = $latest; Note = '' }
 }
