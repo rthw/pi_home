@@ -1,0 +1,17 @@
+{
+  "name": "pi-home-roman-server",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Корневой пакет pi_home на сервере наставника: профиль roman (путь /opt/music_mentor_pkg прежний, T2008)",
+  "type": "module",
+  "keywords": ["pi-package"],
+  "pi": {
+    "extensions": ["./profiles/roman/extensions", "./core/extensions/web.ts", "./core/extensions/ask.ts", "./core/extensions/guard.ts"],
+    "skills": ["./profiles/roman/skills"]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
+  }
+}

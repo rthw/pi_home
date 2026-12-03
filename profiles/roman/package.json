@@ -1,6 +1,6 @@
 {
   "name": "pi-home-roman",
-  "version": "0.1.5",
+  "version": "0.2.0",
   "description": "Наставник по музыке и Ableton Live для pi: читает проекты, считает теорию по нотам",
   "type": "module",
   "license": "MIT",

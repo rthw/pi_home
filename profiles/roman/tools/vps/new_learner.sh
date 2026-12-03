@@ -18,8 +18,7 @@ CONTAINER="${MM_CONTAINER:-mm_vps}"
 PUBLIC_URL="${MM_PUBLIC_URL:-https://present.whimsical.work/mentor}"
 BUNDLES="${MM_BUNDLES_DIR:-$HOME/.cache/music_mentor/bundles}"
 ASSETS="${MM_WIN7_ASSETS:-$HOME/.cache/music_mentor/win7_assets}"
-PKG_DIR=/opt/music_mentor_pkg          # в контейнере лежит весь pi_home (T2008): профиль ссылается на ../../core
-PKG_PROFILE="$PKG_DIR/profiles/roman"
+PKG_DIR=/opt/music_mentor_pkg   # в контейнере лежит весь pi_home (T2008); корневой package.json — серверный (tools/vps/server_package.json)
 FIRST_PORT=9901
 
 die() { echo "new_learner: $*" >&2; exit 1; }
@@ -80,6 +79,9 @@ fi
 # PKG_DIR — том контейнера (переживает пересоздание): содержимое меняем, сам каталог не удаляем
 docker exec "$CONTAINER" mkdir -p "$PKG_DIR"
 docker exec "$CONTAINER" find "$PKG_DIR" -mindepth 1 -delete
+# Корень pi_home — пакет профиля oleg; ученикам на сервере нужен roman. Старые ученики уже ссылаются на
+# /opt/music_mentor_pkg (корень), поэтому корневой package.json подменяем серверным: путь остаётся прежним.
+cp "$ROOT/tools/vps/server_package.json" "$tmp_pkg/package.json"
 tar -C "$tmp_pkg" -cf - . | docker exec -i "$CONTAINER" tar -C "$PKG_DIR" -xf -
 docker exec "$CONTAINER" sh -c "chown -R root:root '$PKG_DIR' && chmod -R a+rX,go-w '$PKG_DIR'"
 
@@ -97,12 +99,12 @@ if [ -z "$bport" ]; then
 	while printf '%s\n' "$used" | grep -qx "$bport"; do bport=$((bport + 1)); done
 fi
 
-docker exec -i -u "$name" -e HOME="$home" "$CONTAINER" sh -s "$home" "$bport" "$PKG_PROFILE" <<'EOS'
+docker exec -i -u "$name" -e HOME="$home" "$CONTAINER" sh -s "$home" "$bport" "$PKG_DIR" <<'EOS'
 set -e
 home="$1"; bport="$2"; pkg="$3"
 echo "$bport" > "$home/.mm_bridge_port"
 mkdir -p "$home/music_mentor"
-cp -rn "$pkg/template/." "$home/music_mentor/"
+cp -rn "$pkg/profiles/roman/template/." "$home/music_mentor/"
 mkdir -p "$home/.pi/agent"
 export HOME="$home" PI_SKIP_VERSION_CHECK=1
 cd "$home/music_mentor"
