@@ -15,9 +15,12 @@ if (-not $pi) {
     $installer = Join-Path $env:TEMP ("pi-install-" + [guid]::NewGuid() + ".ps1")
     Invoke-WebRequest -UseBasicParsing https://pi.dev/install.ps1 -OutFile $installer
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer
-    if ($LASTEXITCODE -ne 0) { throw 'Pi installation failed' }
+    $piExit = $LASTEXITCODE
     $env:Path += ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';' + [Environment]::GetEnvironmentVariable('Path','Machine')
     $pi = Find-Pi
+    # The Pi installer can fail on its last cosmetic step (parent shell lookup via WMI) after Pi is installed.
+    if ($piExit -ne 0 -and $pi) { Write-Host "Pi installer reported code $piExit, but Pi is installed: $pi. Continuing." }
+    if ($piExit -ne 0 -and -not $pi) { throw 'Pi installation failed' }
 }
 if (-not $pi) { throw 'Pi launcher was not found' }
 foreach ($dir in @('extensions','tools3d')) {
