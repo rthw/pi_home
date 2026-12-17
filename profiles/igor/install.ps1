@@ -38,11 +38,18 @@ if (-not (Test-Path (Join-Path $work 'AGENTS.md'))) {
     Copy-Item $agents (Join-Path $work 'AGENTS.md')
 }
 $launch = Join-Path $root 'Igor3D.cmd'
+# Путь к pi не зашиваем как есть: .cmd пишется в ANSI (cp1251), а cmd читает его в OEM (cp866),
+# и кириллица в имени профиля (C:\Users\Игорь) ломает путь. Префикс профиля — через %USERPROFILE%.
+$piRef = $pi
+if ($piRef.StartsWith($env:USERPROFILE, [StringComparison]::OrdinalIgnoreCase)) {
+    $piRef = '%USERPROFILE%' + $piRef.Substring($env:USERPROFILE.Length)
+}
 @'
 @echo off
 cd /d "%~dp0work"
 set "PI_CODING_AGENT_DIR=%~dp0profile"
 call "__PI__" --provider deepseek --model deepseek-flash -e "%~dp0agent-kit\extensions\web.ts" -e "%~dp0agent-kit\extensions\model.ts"
-'@.Replace('__PI__',$pi) | Set-Content -Encoding Default $launch
+if errorlevel 1 pause
+'@.Replace('__PI__',$piRef) | Set-Content -Encoding Default $launch
 Write-Host "Start: $launch"
 Write-Host 'On first start use /login and select DeepSeek, or set DEEPSEEK_API_KEY.'
